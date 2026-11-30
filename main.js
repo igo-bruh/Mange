@@ -1,3 +1,5 @@
+if (require('electron-squirrel-startup')) app.quit();
+
 const { app, BrowserWindow } = require('electron')
 
 const createWindow = () => {
