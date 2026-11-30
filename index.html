@@ -1,22 +1,512 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8">
-    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'"
-    >
-    <meta
-      http-equiv="X-Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'"
-    >
-    <title>Mange v1.0.0</title>
-  </head>
-  <body>
-    <h1>testinhos legais</h1>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Estoque – Painel</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --black: #030705;
+    --surface: #08110c;
+    --surface-2: #0d1a13;
+    --green-900: #0e2a1b;
+    --green-700: #17573a;
+    --green-500: #2a8a58;
+    --green-300: #6fcf9a;
+    --text: #e4eee8;
+    --muted: #88a091;
+    --line: #17271e;
+    --warn: #d4a23c;
+    --danger: #d65b4f;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    background: var(--black);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--green-300); outline-offset: 2px; }
 
-    
+  /* Barra lateral */
+  .sidebar {
+    background: linear-gradient(180deg, var(--green-900) 0%, var(--surface) 60%);
+    border-right: 1px solid var(--line);
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--green-500); display: grid; place-items: center; color: var(--black); }
+  nav { display: flex; flex-direction: column; gap: 4px; }
+  nav button {
+    display: flex; align-items: center; gap: 12px;
+    background: none; border: 0; text-align: left; cursor: pointer;
+    padding: 10px 12px; border-radius: 8px; color: var(--muted);
+  }
+  nav button:hover { background: rgba(111, 207, 154, 0.08); color: var(--text); }
+  nav button[aria-current="page"] { background: var(--green-700); color: #fff; font-weight: 600; }
+  nav svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .user { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid var(--line); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--green-700); display: grid; place-items: center; font-weight: 700; }
+  .user small { display: block; color: var(--muted); }
 
-  </body>
+  /* Conteúdo */
+  main { padding: 28px 36px 40px; overflow-y: auto; min-width: 0; }
+  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; }
+  .date { color: var(--muted); margin-top: 4px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .search {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 14px; width: 260px;
+  }
+  .search::placeholder { color: var(--muted); }
+  .btn {
+    background: var(--green-500); color: var(--black); border: 0; border-radius: 8px;
+    padding: 9px 18px; font-weight: 700; cursor: pointer;
+  }
+  .btn:hover { background: var(--green-300); }
+  .btn.ghost { background: none; color: var(--text); border: 1px solid var(--green-700); }
+  .btn.ghost:hover { background: var(--green-900); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  .stat.hero { background: var(--green-900); border-color: var(--green-700); }
+  .stat p { color: var(--muted); }
+  .stat.hero p { color: #a9cdb9; }
+  .stat strong { display: block; font-size: 30px; letter-spacing: -0.02em; line-height: 1.2; margin-top: 4px; }
+  .stat.alert strong { color: var(--warn); }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .panel h2 { font-size: 17px; margin-bottom: 14px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 500; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .code { color: var(--muted); }
+  .level { width: 110px; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .level span { display: block; height: 100%; background: var(--green-500); border-radius: 99px; }
+  .level.low span { background: var(--warn); }
+  .level.crit span { background: var(--danger); }
+  .empty { display: none; padding: 18px 10px; color: var(--muted); }
+
+  .moves { list-style: none; padding: 0; }
+  .moves li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .moves li:last-child { border-bottom: 0; }
+  .moves small { display: block; color: var(--muted); }
+  .in { color: var(--green-300); font-weight: 600; white-space: nowrap; }
+  .out { color: var(--danger); font-weight: 600; white-space: nowrap; }
+
+  /* Diálogo */
+  dialog {
+    background: var(--surface); color: var(--text); border: 1px solid var(--green-700);
+    border-radius: 12px; padding: 24px; width: min(420px, 92vw); margin: auto;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+  dialog h2 { margin-bottom: 16px; }
+  dialog label { display: block; margin-bottom: 14px; color: var(--muted); }
+  dialog input, dialog select {
+    display: block; width: 100%; margin-top: 6px; padding: 9px 12px;
+    background: var(--black); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+  }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+
+
+  .view { display: none; } .view.on { display: block; }
+  select.search, input[type=date].search { width: auto; }
+  .scroll { overflow-x: auto; }
+  .lnk { background: none; border: 0; color: var(--green-300); cursor: pointer; padding: 2px 8px; }
+  .lnk:hover { text-decoration: underline; } .lnk.del { color: var(--danger); }
+  .bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .cfg { display: grid; gap: 20px; max-width: 560px; } .cfg .panel label { display: block; margin-bottom: 14px; color: var(--muted); }
+  .cfg input { display: block; width: 100%; margin-top: 6px; padding: 9px 12px; background: var(--black); border: 1px solid var(--line); border-radius: 8px; }
+  @media print { body { display: block; background: #fff; color: #000; } .sidebar, .actions, .bar, .lnk { display: none !important; }
+    .panel { border: 0; background: #fff; } td, th { color: #000; } }
+  @media (max-width: 980px) {
+    body { grid-template-columns: 1fr; }
+    .sidebar { flex-direction: row; align-items: center; padding: 12px 16px; overflow-x: auto; gap: 16px; }
+    nav { flex-direction: row; }
+    .user { display: none; }
+    .grid { grid-template-columns: 1fr; }
+    main { padding: 20px 16px 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
+    </span>
+    Estoque
+  </div>
+
+  <nav aria-label="Navegação principal">
+    <button aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Painel</button>
+    <button><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>Produtos</button>
+    <button><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>Movimentações</button>
+    <button><svg viewBox="0 0 24 24"><path d="M3 7h13v10H3zM16 10h4l1 3v4h-5"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></svg>Fornecedores</button>
+    <button><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Relatórios</button>
+    <button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4.4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>Configurações</button>
+  </nav>
+
+  <div class="user">
+    <span class="avatar" id="u-av">U</span>
+    <div><span id="u-nome">Usuário</span><small id="u-local">Defina em Configurações</small></div>
+  </div>
+</aside>
+
+<main>
+<div class="view on" id="v-painel">
+  <header class="top">
+    <div>
+      <h1>Painel</h1>
+      <p class="date" id="date"></p>
+    </div>
+    <div class="actions">
+      <input class="search" id="search" type="search" placeholder="Buscar produto ou código" aria-label="Buscar produto ou código">
+      <button class="btn" id="open">Nova movimentação</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Resumo do estoque">
+    <div class="stat hero"><p>Valor em estoque</p><strong id="s-valor">R$ 0,00</strong></div>
+    <div class="stat"><p>Produtos cadastrados</p><strong id="s-prod">0</strong></div>
+    <div class="stat alert"><p>Abaixo do mínimo</p><strong id="s-baixo">0</strong></div>
+    <div class="stat"><p>Movimentações hoje</p><strong id="s-hoje">0</strong></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Produtos com estoque baixo</h2>
+      <table>
+        <thead>
+          <tr><th>Produto</th><th>Código</th><th class="num">Saldo</th><th class="num">Mínimo</th><th>Nível</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty" id="empty"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Últimas movimentações</h2>
+      <ul class="moves" id="moves"></ul>
+    </section>
+  </div>
+</div>
+</main>
+
+<dialog id="dlg"></dialog>
+
+<script>
+  // Persistência em localStorage (troque load/save por chamadas IPC ao SQLite no Electron).
+  var KEY = 'estoque.v1', $ = function (id) { return document.getElementById(id); };
+  var DB = { produtos: [], fornecedores: [], movs: [], cfg: { local: '', usuario: '' } };
+  try { var raw = localStorage.getItem(KEY); if (raw) DB = Object.assign(DB, JSON.parse(raw)); } catch (e) {}
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
+  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+  var moeda = function (n) { return (n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
+  var num = function (n) { return (n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 }); };
+  var r3 = function (n) { return Math.round(n * 1000) / 1000; };
+  var dt = function (d) { return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+  var dia = function (d) { var x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
+  var lnk = function (t, fn, c) { var b = el('button', 'lnk ' + (c || ''), t); b.onclick = fn; return b; };
+  var fnome = function (id) { var f = DB.fornecedores.find(function (x) { return x.id === id; }); return f ? f.nome : '-'; };
+  var pnome = function (m) { var p = DB.produtos.find(function (x) { return x.id === m.pid; }); return p ? p.nome : m.produto; };
+  var TIPO = { entrada: 'Entrada', saida: 'Saída', ajuste: 'Ajuste' };
+
+  function tabela(t, cols, rows, acts) {
+    t.textContent = '';
+    var h = t.createTHead().insertRow();
+    cols.forEach(function (c) { h.appendChild(el('th', c.n ? 'num' : '', c.h)); });
+    if (acts) h.appendChild(el('th'));
+    var b = t.createTBody();
+    rows.forEach(function (r) {
+      var tr = b.insertRow();
+      cols.forEach(function (c) { tr.appendChild(el('td', c.n ? 'num' : '', String(c.f(r)))); });
+      if (acts) { var td = el('td', 'num'); acts(r).forEach(function (a) { td.appendChild(a); }); tr.appendChild(td); }
+    });
+  }
+  function vazio(id, tem, txt) { var e = $('e-' + id); e.style.display = tem ? 'none' : 'block'; e.textContent = txt; }
+
+  var dlg = $('dlg');
+  function formulario(titulo, campos, v, ok) {
+    dlg.textContent = '';
+    var f = el('form'), err = el('p'); err.setAttribute('role', 'alert'); err.style.cssText = 'color:var(--danger);min-height:1.5em';
+    f.appendChild(el('h2', '', titulo));
+    campos.forEach(function (c) {
+      var l = el('label', '', c.l), i;
+      if (c.opts) {
+        i = el('select');
+        c.opts.forEach(function (o) { var op = el('option', '', o.t || o); op.value = o.v !== undefined ? o.v : o; i.appendChild(op); });
+      } else { i = el('input'); i.type = c.t === 'number' ? 'text' : (c.t || 'text'); if (c.t === 'number') { i.inputMode = 'decimal'; i.pattern = '[0-9]+([.,][0-9]+)?'; i.title = 'Use apenas números, com vírgula ou ponto nos decimais'; } }
+      i.name = c.k; if (c.req) i.required = true;
+      if (v && v[c.k] !== undefined) i.value = c.t === 'number' ? String(v[c.k]).replace('.', ',') : v[c.k];
+      l.appendChild(i); f.appendChild(l);
+    });
+    var a = el('div', 'dialog-actions'), cancel = el('button', 'btn ghost', 'Cancelar'), sv = el('button', 'btn', 'Salvar');
+    cancel.type = 'button'; cancel.onclick = function () { dlg.close(); };
+    a.appendChild(cancel); a.appendChild(sv); f.appendChild(err); f.appendChild(a); dlg.appendChild(f);
+    sv.type = 'button';
+    function enviar() {
+      if (!f.reportValidity()) return;
+      var o = {};
+      campos.forEach(function (c) { var x = f.elements[c.k].value; o[c.k] = c.t === 'number' ? (parseFloat(x.replace(',', '.')) || 0) : x.trim(); });
+      var msg = ok(o);
+      if (msg) err.textContent = msg; else dlg.close();
+    }
+    sv.onclick = enviar;
+    f.onsubmit = function (ev) { ev.preventDefault(); enviar(); };
+    f.onkeydown = function (ev) { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); enviar(); } };
+    dlg.showModal();
+  }
+  function caixa(titulo, msg, acao) {
+    dlg.textContent = '';
+    var f = el('form'), p = el('p', '', msg), a = el('div', 'dialog-actions'), ok = el('button', 'btn', acao ? 'Confirmar' : 'OK');
+    f.onsubmit = function (e) { e.preventDefault(); };
+    p.style.marginBottom = '16px'; f.appendChild(el('h2', '', titulo)); f.appendChild(p);
+    ok.type = 'button'; ok.onclick = function () { dlg.close(); if (acao) acao(); };
+    if (acao) { var c = el('button', 'btn ghost', 'Cancelar'); c.type = 'button'; c.onclick = function () { dlg.close(); }; a.appendChild(c); }
+    a.appendChild(ok); f.appendChild(a); dlg.appendChild(f); dlg.showModal();
+  }
+  var aviso = function (m) { caixa('Aviso', m); };
+  var confirmar = function (m, fn) { caixa('Confirmar', m, fn); };
+  function baixar(nome, txt, mime) {
+    var a = el('a'); a.href = URL.createObjectURL(new Blob([txt], { type: mime + ';charset=utf-8' })); a.download = nome; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function mkView(id, titulo, bar, btn) {
+    var v = el('div', 'view'); v.id = 'v-' + id;
+    v.innerHTML = '<header class="top"><div><h1>' + titulo + '</h1></div><div class="actions">' + bar +
+      (btn ? '<button class="btn" id="b-' + id + '">' + btn + '</button>' : '') + '</div></header>' +
+      '<section class="panel"><div class="scroll"><table id="t-' + id + '"></table></div><p class="empty" id="e-' + id + '"></p></section>';
+    document.querySelector('main').appendChild(v);
+  }
+  var busca = function (id) { return '<input class="search" id="' + id + '" type="search" placeholder="Buscar" aria-label="Buscar">'; };
+  mkView('produtos', 'Produtos', busca('q-prod'), 'Novo produto');
+  mkView('movs', 'Movimentações',
+    '<select class="search" id="f-tipo" aria-label="Tipo"><option value="">Todos os tipos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="ajuste">Ajustes</option></select>' +
+    '<input class="search" type="date" id="f-de" aria-label="De"><input class="search" type="date" id="f-ate" aria-label="Até">' + busca('q-mov'), 'Nova movimentação');
+  mkView('fornecedores', 'Fornecedores', busca('q-forn'), 'Novo fornecedor');
+
+  var rv = el('div', 'view'); rv.id = 'v-relatorios';
+  rv.innerHTML = '<header class="top"><div><h1>Relatórios</h1></div></header><div class="bar">' +
+    '<select class="search" id="r-tipo" aria-label="Relatório"><option value="estoque">Estoque atual</option><option value="baixo">Abaixo do mínimo</option><option value="movs">Movimentações no período</option></select>' +
+    '<input class="search" type="date" id="r-de" aria-label="De"><input class="search" type="date" id="r-ate" aria-label="Até">' +
+    '<button class="btn ghost" id="r-csv">Exportar CSV</button><button class="btn ghost" id="r-print">Imprimir</button></div>' +
+    '<section class="panel"><div class="scroll"><table id="t-rel"></table></div><p class="empty" id="e-rel"></p><p id="r-total" style="margin-top:12px;color:var(--muted)"></p></section>';
+  document.querySelector('main').appendChild(rv);
+
+  var cv = el('div', 'view'); cv.id = 'v-config';
+  cv.innerHTML = '<header class="top"><div><h1>Configurações</h1></div></header><div class="cfg">' +
+    '<section class="panel"><h2>Identificação</h2><label>Seu nome<input id="c-user"></label><label>Nome do estoque ou da empresa<input id="c-local"></label><button class="btn" id="c-save">Salvar</button></section>' +
+    '<section class="panel"><h2>Backup dos dados</h2><p style="color:var(--muted);margin-bottom:14px">Os dados ficam salvos neste computador. Exporte um backup com frequência.</p>' +
+    '<div class="actions"><button class="btn ghost" id="c-exp">Exportar backup</button><button class="btn ghost" id="c-imp">Importar backup</button><button class="btn ghost" id="c-clear" style="color:var(--danger)">Apagar todos os dados</button></div>' +
+    '<input type="file" id="c-file" accept="application/json" hidden></section></div>';
+  document.querySelector('main').appendChild(cv);
+
+  var movCols = [{ h: 'Data', f: function (m) { return dt(m.data); } }, { h: 'Produto', f: pnome },
+    { h: 'Tipo', f: function (m) { return TIPO[m.tipo]; } },
+    { h: 'Quantidade', n: 1, f: function (m) { return (m.delta > 0 ? '+' : '') + num(m.delta); } },
+    { h: 'Saldo após', n: 1, f: function (m) { return num(m.saldoApos); } }, { h: 'Motivo', f: function (m) { return m.motivo || '-'; } }];
+  var movsOrd = function () { return DB.movs.slice().sort(function (a, b) { return new Date(b.data) - new Date(a.data); }); };
+
+  // Produtos
+  function fProd(p) {
+    var novo = !p, c = [{ k: 'codigo', l: 'Código', req: 1 }, { k: 'nome', l: 'Nome', req: 1 }, { k: 'categoria', l: 'Categoria' },
+      { k: 'fid', l: 'Fornecedor', opts: [{ v: '', t: 'Nenhum' }].concat(DB.fornecedores.map(function (f) { return { v: f.id, t: f.nome }; })) },
+      { k: 'unidade', l: 'Unidade', opts: ['un', 'kg', 'g', 'm', 'l', 'cx', 'pç'] },
+      { k: 'custo', l: 'Preço de custo (R$)', t: 'number' }, { k: 'venda', l: 'Preço de venda (R$)', t: 'number' }, { k: 'minimo', l: 'Estoque mínimo', t: 'number' }];
+    if (novo) c.splice(5, 0, { k: 'saldo', l: 'Saldo inicial', t: 'number' });
+    formulario(novo ? 'Novo produto' : 'Editar produto', c, p || { unidade: 'un' }, function (o) {
+      if (DB.produtos.some(function (x) { return (!p || x.id !== p.id) && x.codigo.toLowerCase() === o.codigo.toLowerCase(); })) return 'Já existe um produto com esse código.';
+      if (novo) {
+        o.id = uid(); DB.produtos.push(o);
+        if (o.saldo > 0) DB.movs.push({ id: uid(), data: new Date().toISOString(), pid: o.id, produto: o.nome, tipo: 'entrada', delta: o.saldo, saldoApos: o.saldo, motivo: 'Saldo inicial' });
+      } else Object.assign(p, o);
+      save(); render();
+    });
+  }
+  function rProd() {
+    var q = $('q-prod').value.toLowerCase(), l = DB.produtos.filter(function (p) { return (p.nome + ' ' + p.codigo + ' ' + (p.categoria || '')).toLowerCase().includes(q); });
+    tabela($('t-produtos'), [{ h: 'Código', f: function (p) { return p.codigo; } }, { h: 'Produto', f: function (p) { return p.nome; } },
+      { h: 'Categoria', f: function (p) { return p.categoria || '-'; } }, { h: 'Fornecedor', f: function (p) { return fnome(p.fid); } },
+      { h: 'Saldo', n: 1, f: function (p) { return num(p.saldo) + ' ' + p.unidade; } }, { h: 'Mínimo', n: 1, f: function (p) { return num(p.minimo); } },
+      { h: 'Custo', n: 1, f: function (p) { return moeda(p.custo); } }, { h: 'Venda', n: 1, f: function (p) { return moeda(p.venda); } }], l,
+      function (p) { return [lnk('Movimentar', function () { mov(p.id); }), lnk('Editar', function () { fProd(p); }),
+        lnk('Excluir', function () { confirmar('Excluir "' + p.nome + '"? O histórico de movimentações será mantido.', function () { DB.produtos = DB.produtos.filter(function (x) { return x !== p; }); save(); render(); }); }, 'del')]; });
+    vazio('produtos', l.length, DB.produtos.length ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado ainda. Use "Novo produto".');
+  }
+
+  // Movimentações
+  function mov(pid) {
+    if (!DB.produtos.length) { ir('produtos'); aviso('Cadastre um produto antes de registrar movimentações.'); return; }
+    formulario('Nova movimentação', [{ k: 'tipo', l: 'Tipo', opts: [{ v: 'entrada', t: 'Entrada' }, { v: 'saida', t: 'Saída' }, { v: 'ajuste', t: 'Ajuste (define o saldo)' }] },
+      { k: 'pid', l: 'Produto', opts: DB.produtos.map(function (p) { return { v: p.id, t: p.codigo + ' - ' + p.nome }; }) },
+      { k: 'qtd', l: 'Quantidade', t: 'number', req: 1 }, { k: 'motivo', l: 'Motivo (opcional)' }],
+      { tipo: 'entrada', pid: pid || DB.produtos[0].id }, function (o) {
+        var p = DB.produtos.find(function (x) { return x.id === o.pid; });
+        if (o.tipo !== 'ajuste' && o.qtd <= 0) return 'Informe uma quantidade maior que zero.';
+        var d = r3(o.tipo === 'entrada' ? o.qtd : o.tipo === 'saida' ? -o.qtd : o.qtd - p.saldo);
+        if (r3(p.saldo + d) < 0) return 'Saldo insuficiente: há ' + num(p.saldo) + ' ' + p.unidade + ' em estoque.';
+        p.saldo = r3(p.saldo + d);
+        DB.movs.push({ id: uid(), data: new Date().toISOString(), pid: p.id, produto: p.nome, tipo: o.tipo, delta: d, saldoApos: p.saldo, motivo: o.motivo });
+        save(); render();
+      });
+  }
+  function rMovs() {
+    var t = $('f-tipo').value, de = $('f-de').value, ate = $('f-ate').value, q = $('q-mov').value.toLowerCase();
+    var l = movsOrd().filter(function (m) { return (!t || m.tipo === t) && (!de || dia(m.data) >= de) && (!ate || dia(m.data) <= ate) && (pnome(m) + ' ' + (m.motivo || '')).toLowerCase().includes(q); });
+    tabela($('t-movs'), movCols, l);
+    vazio('movs', l.length, DB.movs.length ? 'Nenhuma movimentação encontrada com esses filtros.' : 'Nenhuma movimentação registrada ainda.');
+  }
+
+  // Fornecedores
+  function fForn(f) {
+    formulario(f ? 'Editar fornecedor' : 'Novo fornecedor', [{ k: 'nome', l: 'Nome', req: 1 }, { k: 'telefone', l: 'Telefone' }, { k: 'email', l: 'E-mail', t: 'email' }], f || {}, function (o) {
+      if (f) Object.assign(f, o); else { o.id = uid(); DB.fornecedores.push(o); }
+      save(); render();
+    });
+  }
+  function rForn() {
+    var q = $('q-forn').value.toLowerCase(), l = DB.fornecedores.filter(function (f) { return (f.nome + ' ' + f.email).toLowerCase().includes(q); });
+    tabela($('t-fornecedores'), [{ h: 'Nome', f: function (f) { return f.nome; } }, { h: 'Telefone', f: function (f) { return f.telefone || '-'; } },
+      { h: 'E-mail', f: function (f) { return f.email || '-'; } },
+      { h: 'Produtos', n: 1, f: function (f) { return DB.produtos.filter(function (p) { return p.fid === f.id; }).length; } }], l,
+      function (f) { return [lnk('Editar', function () { fForn(f); }), lnk('Excluir', function () {
+        confirmar('Excluir "' + f.nome + '"? Os produtos dele ficarão sem fornecedor.', function () {
+          DB.produtos.forEach(function (p) { if (p.fid === f.id) p.fid = ''; }); DB.fornecedores = DB.fornecedores.filter(function (x) { return x !== f; }); save(); render();
+        }); }, 'del')]; });
+    vazio('fornecedores', l.length, DB.fornecedores.length ? 'Nenhum fornecedor encontrado.' : 'Nenhum fornecedor cadastrado ainda. Use "Novo fornecedor".');
+  }
+
+  // Relatórios
+  function relData() {
+    var t = $('r-tipo').value;
+    if (t !== 'movs') {
+      return { cols: [{ h: 'Código', f: function (p) { return p.codigo; } }, { h: 'Produto', f: function (p) { return p.nome; } },
+        { h: 'Saldo', n: 1, f: function (p) { return num(p.saldo); } }, { h: 'Mínimo', n: 1, f: function (p) { return num(p.minimo); } },
+        { h: 'Custo unit.', n: 1, f: function (p) { return moeda(p.custo); } }, { h: 'Valor total', n: 1, f: function (p) { return moeda(p.saldo * p.custo); } }],
+        rows: DB.produtos.filter(function (p) { return t === 'estoque' || p.saldo < p.minimo; }) };
+    }
+    var de = $('r-de').value, ate = $('r-ate').value;
+    return { cols: movCols, rows: movsOrd().filter(function (m) { return (!de || dia(m.data) >= de) && (!ate || dia(m.data) <= ate); }) };
+  }
+  function rRel() {
+    var r = relData(), t = $('r-tipo').value;
+    tabela($('t-rel'), r.cols, r.rows);
+    vazio('rel', r.rows.length, 'Nada para mostrar neste relatório.');
+    $('r-total').textContent = t === 'movs' ? r.rows.length + ' movimentação(ões) no período.'
+      : r.rows.length + ' produto(s), valor total ' + moeda(r.rows.reduce(function (s, p) { return s + p.saldo * p.custo; }, 0)) + '.';
+    $('r-de').style.display = $('r-ate').style.display = t === 'movs' ? '' : 'none';
+  }
+  $('r-csv').onclick = function () {
+    var r = relData(), linhas = [r.cols.map(function (c) { return c.h; })].concat(r.rows.map(function (x) { return r.cols.map(function (c) { return String(c.f(x)); }); }));
+    baixar('relatorio.csv', '\ufeff' + linhas.map(function (l) { return l.map(function (v) { return '"' + v.replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n'), 'text/csv');
+  };
+  $('r-print').onclick = function () { window.print(); };
+
+  // Configurações
+  $('c-save').onclick = function () { DB.cfg = { usuario: $('c-user').value.trim(), local: $('c-local').value.trim() }; save(); render(); aviso('Configurações salvas.'); };
+  $('c-exp').onclick = function () { baixar('backup-estoque-' + dia(new Date()) + '.json', JSON.stringify(DB, null, 2), 'application/json'); };
+  $('c-imp').onclick = function () { $('c-file').click(); };
+  $('c-file').onchange = function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var d = JSON.parse(rd.result);
+        if (!Array.isArray(d.produtos) || !Array.isArray(d.movs) || !Array.isArray(d.fornecedores)) throw 0;
+        confirmar('Importar este backup vai substituir todos os dados atuais. Continuar?', function () { DB = { produtos: d.produtos, fornecedores: d.fornecedores, movs: d.movs, cfg: d.cfg || { local: '', usuario: '' } }; save(); render(); });
+      } catch (e) { aviso('Arquivo de backup inválido.'); }
+      ev.target.value = '';
+    };
+    rd.readAsText(f);
+  };
+  $('c-clear').onclick = function () {
+    confirmar('Apagar TODOS os produtos, fornecedores e movimentações? Esta ação não pode ser desfeita.', function () {
+      DB = { produtos: [], fornecedores: [], movs: [], cfg: DB.cfg }; save(); render();
+    });
+  };
+
+  // Painel
+  function rPainel() {
+    var hoje = new Date().toDateString(), baixos = DB.produtos.filter(function (p) { return p.saldo < p.minimo; });
+    $('s-valor').textContent = moeda(DB.produtos.reduce(function (t, p) { return t + p.saldo * p.custo; }, 0));
+    $('s-prod').textContent = DB.produtos.length.toLocaleString('pt-BR');
+    $('s-baixo').textContent = baixos.length.toLocaleString('pt-BR');
+    $('s-hoje').textContent = DB.movs.filter(function (m) { return new Date(m.data).toDateString() === hoje; }).length.toLocaleString('pt-BR');
+    var q = $('search').value.trim().toLowerCase();
+    var lista = baixos.filter(function (p) { return (p.nome + ' ' + p.codigo).toLowerCase().includes(q); })
+      .sort(function (a, b) { return a.saldo / a.minimo - b.saldo / b.minimo; });
+    var rows = $('rows'); rows.textContent = '';
+    lista.forEach(function (p) {
+      var ratio = p.minimo ? p.saldo / p.minimo : 0, tr = el('tr');
+      tr.appendChild(el('td', '', p.nome)); tr.appendChild(el('td', 'code', p.codigo));
+      tr.appendChild(el('td', 'num', num(p.saldo))); tr.appendChild(el('td', 'num', num(p.minimo)));
+      var td = el('td'), nivel = el('div', 'level ' + (ratio <= 0.25 ? 'crit' : 'low')), barra = el('span');
+      barra.style.width = Math.max(4, Math.round(ratio * 100)) + '%'; nivel.appendChild(barra); td.appendChild(nivel); tr.appendChild(td); rows.appendChild(tr);
+    });
+    var v = $('empty'); v.style.display = lista.length ? 'none' : 'block';
+    v.textContent = !DB.produtos.length ? 'Nenhum produto cadastrado ainda. Cadastre produtos para acompanhar o estoque.'
+      : q ? 'Nenhum produto encontrado. Tente outro nome ou código.' : 'Nenhum produto abaixo do estoque mínimo.';
+    var ul = $('moves'); ul.textContent = '';
+    if (!DB.movs.length) ul.appendChild(el('li', '', 'Nenhuma movimentação registrada ainda.'));
+    movsOrd().slice(0, 5).forEach(function (m) {
+      var li = el('li'), info = el('div', '', pnome(m));
+      info.appendChild(el('small', '', (m.motivo ? m.motivo + ', ' : '') + dt(m.data)));
+      li.appendChild(info); li.appendChild(el('span', m.delta > 0 ? 'in' : 'out', (m.delta > 0 ? '+' : '\u2212') + num(Math.abs(m.delta)))); ul.appendChild(li);
+    });
+  }
+
+  function render() {
+    $('u-nome').textContent = DB.cfg.usuario || 'Usuário';
+    $('u-av').textContent = (DB.cfg.usuario || 'U').charAt(0).toUpperCase();
+    $('u-local').textContent = DB.cfg.local || 'Defina em Configurações';
+    rPainel(); rProd(); rMovs(); rForn(); rRel();
+  }
+
+  var ORDER = ['painel', 'produtos', 'movs', 'fornecedores', 'relatorios', 'config'];
+  var navs = document.querySelectorAll('nav button');
+  function ir(id) {
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + id); });
+    navs.forEach(function (b, i) { b.setAttribute('aria-current', ORDER[i] === id ? 'page' : 'false'); });
+    if (id === 'config') { $('c-user').value = DB.cfg.usuario || ''; $('c-local').value = DB.cfg.local || ''; }
+    render();
+  }
+  navs.forEach(function (b, i) { b.onclick = function () { ir(ORDER[i]); }; });
+
+  ['search', 'q-prod', 'q-mov', 'q-forn', 'f-tipo', 'f-de', 'f-ate', 'r-tipo', 'r-de', 'r-ate'].forEach(function (id) {
+    $(id).addEventListener('input', render);
+  });
+  $('open').onclick = function () { mov(); };
+  $('b-produtos').onclick = function () { fProd(); };
+  $('b-movs').onclick = function () { mov(); };
+  $('b-fornecedores').onclick = function () { fForn(); };
+  $('date').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  var ARM = (function () { try { localStorage.setItem('t', '1'); localStorage.removeItem('t'); return true; } catch (e) { return false; } })();
+  if (!ARM) {
+    var b = el('p', '', 'Neste ambiente os dados não podem ser salvos e somem ao recarregar. Abra o arquivo em um navegador ou no Electron.');
+    b.style.cssText = 'background:var(--green-900);border:1px solid var(--green-700);border-radius:8px;padding:10px 14px;margin-bottom:20px';
+    document.querySelector('main').prepend(b);
+  }
+  render();
+</script>
+</body>
 </html>
